@@ -3,7 +3,7 @@
  * 打开时通过参数控制显示哪些字段（链接 / 图标可隐藏）
  * ============================================================ */
 import { state } from './state.js';
-import { $, escapeHtml, setButtonUnavailable, toast } from './utils.js';
+import { $, escapeHtml, isValidUrl, setButtonUnavailable, toast } from './utils.js';
 import { setupIconPicker } from './iconPicker.js';
 
 export function openModal({ title, showUrl = true, showIcon = true, values = {}, onSubmit, validate, submitLabel }) {
@@ -53,12 +53,14 @@ export function setupModal() {
         const name = nameInput.value.trim();
         const nameOk = !!name;
         const urlRequired = $('urlGroup').style.display !== 'none';
-        const urlOk = !urlRequired || !!urlInput.value.trim();
+        const urlValue = urlInput.value.trim();
+        const urlOk = !urlRequired || isValidUrl(urlValue);
 
         let unavailable = !(nameOk && urlOk);
         let reason = '';
         if (!nameOk) reason = '请先填写「名称」';
-        else if (!urlOk) reason = '请先填写「链接地址」';
+        else if (urlRequired && !urlValue) reason = '请先填写「链接地址」';
+        else if (!urlOk) reason = '链接地址需以 http(s):// 或 ./ 开头';
 
         // 自定义校验（如新增分组时的重名检测）：表单本身合法时再检查
         if (!unavailable && state.modalValidate) {
@@ -94,6 +96,11 @@ export function setupModal() {
         const urlRequired = $('urlGroup').style.display !== 'none';
         if (urlRequired && !data.url) {
             toast('请先填写「链接地址」');
+            refreshSubmitState();
+            return;
+        }
+        if (urlRequired && !isValidUrl(data.url)) {
+            toast('链接地址需以 http(s):// 或 ./ 开头');
             refreshSubmitState();
             return;
         }

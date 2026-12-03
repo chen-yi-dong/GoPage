@@ -2,7 +2,7 @@
  * 渲染层：把 state.config 渲染成页面，并维护编辑模式 / 保存按钮状态
  * ============================================================ */
 import { state } from './state.js';
-import { $, $$all, escapeHtml, setButtonUnavailable } from './utils.js';
+import { $, $$all, escapeHtml, safeUrl, setButtonUnavailable } from './utils.js';
 import { applyFilter } from './filter.js';
 
 export function render() {
@@ -51,10 +51,12 @@ function bindConfigItems() {
 }
 
 function renderCard(item, cIndex) {
+    // 协议白名单：历史数据中若存有 javascript: 等危险地址，也不让它进入 href
+    const url = safeUrl(item.url);
     // 编辑模式下不写入 href，从根本上避免拖拽结束后触发链接跳转/刷新
-    const hrefAttr = state.editing ? '' : `href="${escapeHtml(item.url)}" target="_blank"`;
+    const hrefAttr = state.editing || !url ? '' : `href="${escapeHtml(url)}" target="_blank"`;
     return `
-    <a ${hrefAttr} class="card" data-url="${escapeHtml(item.url)}"
+    <a ${hrefAttr} class="card" data-url="${escapeHtml(url)}"
        data-name="${escapeHtml((item.name || '').toLowerCase())}"
        data-index="${cIndex}">
         <span class="drag-handle" data-role="card-handle"><i class="fas fa-grip-vertical"></i></span>

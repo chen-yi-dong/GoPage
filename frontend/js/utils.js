@@ -20,6 +20,24 @@ export function escapeHtml(str) {
 }
 
 /* ------------------------------------------------------------
+ * URL 协议白名单：仅 http(s):// 与 ./ 相对地址，阻断 javascript:/data: 等协议注入
+ * 注意：escapeHtml 只防属性逃逸，不能阻止 href="javascript:..." 被执行
+ * ---------------------------------------------------------- */
+const SAFE_URL_PREFIX = /^(https?:\/\/|\.\/)/i;
+
+/** 协议是否安全；含控制字符的地址一律拒绝，避免 java\nscript: 之类写法绕过检查 */
+export function isValidUrl(value) {
+    const url = String(value == null ? '' : value).trim();
+    if (/[\u0000-\u001f\u007f]/.test(url)) return false;
+    return SAFE_URL_PREFIX.test(url);
+}
+
+/** 返回可安全写入 href / 传给 window.open 的地址；不安全时返回空串 */
+export function safeUrl(value) {
+    return isValidUrl(value) ? String(value).trim() : '';
+}
+
+/* ------------------------------------------------------------
  * 轻量提示条（1.8 秒后自动消失）
  * ---------------------------------------------------------- */
 let toastTimer = null;

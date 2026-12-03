@@ -13,6 +13,7 @@ from .services import (
     ensure_settings,
     get_background,
     get_search_config,
+    is_safe_url,
     save_search_config,
     save_settings,
     set_background,
@@ -93,12 +94,14 @@ def update_settings():
 
         if 'add' in s:
             item = s['add'] if isinstance(s['add'], dict) else {}
-            name = (item.get('name') or '').strip()
-            url = (item.get('url') or '').strip()
+            raw_name = item.get('name') or ''
+            raw_url = item.get('url') or ''
+            name = raw_name.strip() if isinstance(raw_name, str) else ''
+            url = raw_url.strip() if isinstance(raw_url, str) else ''
             if not name or len(name) > 20:
                 return jsonify({'error': '搜索引擎名称需为 1-20 个字符'}), 400
-            if not re.match(r'^https?://', url):
-                return jsonify({'error': '搜索地址需以 http(s):// 开头'}), 400
+            if not is_safe_url(url):
+                return jsonify({'error': '搜索地址需以 http(s):// 或 ./ 开头'}), 400
             if '{kw}' not in url:
                 return jsonify({'error': '搜索地址需包含 {kw} 占位符（搜索词替换位置）'}), 400
             if len(engines) >= MAX_SEARCH_ENGINES:

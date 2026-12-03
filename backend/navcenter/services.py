@@ -27,6 +27,24 @@ from .storage import read_json, write_json
 _META_FILES = {'users.json', 'settings.json', 'sessions.json'}
 
 
+# ---------------------------------------------------------------- URL 协议白名单
+# 可安全写入 href / window.open 的前缀：仅 http(s) 与 ./ 相对地址
+_SAFE_URL_PREFIXES = ('http://', 'https://', './')
+
+
+def is_safe_url(url):
+    """校验 URL 协议是否在白名单内，阻断 javascript: / data: 等协议注入。
+
+    浏览器解析 URL 时会忽略制表符、换行等控制字符，含控制字符的地址一律拒绝，
+    避免 `java\\nscript:` 这类写法绕过前缀检查。
+    """
+    if not isinstance(url, str):
+        return False
+    if re.search(r'[\x00-\x1f\x7f]', url):
+        return False
+    return url.strip().lower().startswith(_SAFE_URL_PREFIXES)
+
+
 # ---------------------------------------------------------------- 目录与旧数据
 def ensure_data_dirs():
     """创建数据目录结构"""

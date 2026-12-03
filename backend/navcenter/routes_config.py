@@ -6,7 +6,7 @@
 from flask import Blueprint, jsonify, request
 
 from .security import resolve_actor
-from .services import load_user_config, save_user_config
+from .services import is_safe_url, load_user_config, save_user_config
 from .storage import no_cache
 
 bp = Blueprint('config', __name__, url_prefix='/api')
@@ -41,6 +41,8 @@ def update_config():
         for item in items:
             if not isinstance(item, dict):
                 return jsonify({'error': f'分组「{section}」中存在非法的卡片数据'}), 400
+            if not is_safe_url(item.get('url')):
+                return jsonify({'error': f'分组「{section}」中的卡片链接需以 http(s):// 或 ./ 开头'}), 400
 
     try:
         save_user_config(username, data)

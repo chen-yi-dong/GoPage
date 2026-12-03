@@ -6,7 +6,7 @@
  * ============================================================ */
 import { state } from './state.js';
 import { api } from './api.js';
-import { $, escapeHtml, toast } from './utils.js';
+import { $, escapeHtml, isValidUrl, safeUrl, toast } from './utils.js';
 
 // 根据引擎 id/名称挑选一个合适的品牌图标
 // 注意：精简版 Font Awesome 未收录 fa-bing / fa-duckduckgo，
@@ -81,7 +81,10 @@ function doWebSearch() {
     if (!q) { input.focus(); return; }
     const engine = currentEngine();
     if (!engine) { toast('请先在设置中添加搜索引擎'); return; }
-    const url = engine.url.replace('{kw}', encodeURIComponent(q));
+    // 后端配置若被直接改动而写入危险协议，也不能让 window.open 执行 javascript:
+    const engineUrl = safeUrl(engine.url);
+    if (!engineUrl) { toast('搜索引擎地址不合法，请在设置中修改'); return; }
+    const url = engineUrl.replace('{kw}', encodeURIComponent(q));
     window.open(url, '_blank', 'noopener');
 }
 
@@ -190,6 +193,7 @@ export function setupEngineSettings() {
         const url = $('newEngineUrl').value.trim();
         if (!name) { toast('请先填写引擎名称'); return; }
         if (!url) { toast('请先填写搜索地址'); return; }
+        if (!isValidUrl(url)) { toast('搜索地址需以 http(s):// 或 ./ 开头'); return; }
         const ok = await updateSearchSetting({ add: { name, url } }, '已添加并启用');
         if (ok) {
             $('newEngineName').value = '';
