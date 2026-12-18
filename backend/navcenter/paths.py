@@ -53,6 +53,9 @@ PUBLIC_USERNAME = '_public'
 PBKDF2_ITERATIONS = 200_000                                    # 密码哈希迭代次数
 USERNAME_PATTERN = re.compile(r'^[A-Za-z0-9_\u4e00-\u9fa5-]{1,32}$')
 SESSION_MAX_AGE = 30 * 24 * 3600                               # 登录令牌有效期（秒）
+LOGIN_RATE_LIMIT_SECONDS = 1                                   # 登录接口两次请求的最小间隔（秒）
+LOGIN_MAX_FAILURES = 5                                         # 连续登录失败多少次后锁定
+LOGIN_LOCK_SECONDS = 30 * 60                                   # 锁定时长（秒）
 
 # ---------------------------------------------------------------- 界面设置
 DEFAULT_BG_SCRIM = 30        # 背景遮罩默认浓度（%），设置页可调 0-80

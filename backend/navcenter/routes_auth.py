@@ -2,7 +2,15 @@
 from flask import Blueprint, jsonify, request
 
 from .paths import PUBLIC_USERNAME
-from .security import create_session, current_user, destroy_session, get_token
+from .security import (
+    check_login_access,
+    create_session,
+    current_user,
+    destroy_session,
+    get_token,
+    record_login_failure,
+    record_login_success,
+)
 from .services import (
     ensure_settings,
     get_background,
@@ -55,6 +63,10 @@ def auth_status():
 
 @bp.route('/login', methods=['POST'])
 def login():
+    error = check_login_access()
+    if error:
+        return error
+
     data = request.get_json(silent=True) or {}
     username = (data.get('username') or '').strip()
     password = data.get('password') or ''
@@ -66,9 +78,13 @@ def login():
     record = users.get(username)
     # 统一的失败提示，避免暴露「用户名是否存在」
     if not record or not verify_password(password, record.get('password')):
+        lock_error = record_login_failure()
+        if lock_error:
+            return lock_error
         return jsonify({'error': '用户名或密码错误'}), 401
 
     token = create_session(username)
+    record_login_success()
 
     return jsonify({
         'success': True,
